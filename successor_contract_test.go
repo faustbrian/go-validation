@@ -127,13 +127,13 @@ func TestSuccessorsMatchLegacyBehaviorWithoutSharingNamedTypes(t *testing.T) {
 	successorReport := validationservice.Chain(validation.CollectAll, successorHook).
 		Validate(context.Background(), vctx, 1)
 	if legacyReport.String() != successorReport.String() ||
-		!reflect.DeepEqual(legacyReport.Violations(), successorReport.Violations()) {
+		!reflect.DeepEqual(legacyReport.Violations(), successorReport.Violations()) { //nolint:govet // deepequalerrors: both reports carry the same violation values, so structural equality is the contract.
 		t.Fatalf("service reports differ: %v %v", legacyReport, successorReport)
 	}
 
 	legacyRequestHook := legacyhttp.Hook[int](func(_ *http.Request, _ int) validation.Report { return report })
 	successorRequestHook := validationhttp.Hook[int](func(_ *http.Request, _ int) validation.Report { return report })
-	request := httptest.NewRequest("GET", "/", nil)
+	request := httptest.NewRequestWithContext(t.Context(), "GET", "/", nil)
 	if legacyRequestHook.Validate(request, 1).String() !=
 		successorRequestHook.Validate(request, 1).String() {
 		t.Fatal("HTTP hook behavior differs")

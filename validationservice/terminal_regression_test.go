@@ -71,8 +71,8 @@ func TestChainStopsOnCarriedTerminalWhileCallerRemainsActive(t *testing.T) {
 		t.Fatal(err)
 	}
 	var laterCalls atomic.Int32
-	first := validationservice.Hook[int](func(context.Context, validation.Context, int) validation.Report {
-		derived, cancel := context.WithCancel(context.Background())
+	first := validationservice.Hook[int](func(ctx context.Context, _ validation.Context, _ int) validation.Report {
+		derived, cancel := context.WithCancel(ctx)
 		cancel()
 		return validation.AsyncAll[int](derived, vctx, 1)
 	})

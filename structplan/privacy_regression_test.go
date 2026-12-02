@@ -13,6 +13,9 @@ import (
 
 func requirePrivateConstructionError(t *testing.T, err, category error, marker string) {
 	t.Helper()
+	if err == nil {
+		t.Fatalf("construction succeeded, want %v", category)
+	}
 	if !errors.Is(err, category) {
 		t.Fatalf("construction classification: %v, want %v", err, category)
 	}
