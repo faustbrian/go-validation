@@ -36,7 +36,7 @@ func TestProblemWriterAndHookPreserveLegacyBehavior(t *testing.T) {
 		called = value == "input"
 		return validation.NewReport(limits)
 	})
-	if output := hook.Validate(httptest.NewRequest(http.MethodPost, "/", nil), "input"); !called || !output.Empty() {
+	if output := hook.Validate(httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil), "input"); !called || !output.Empty() {
 		t.Fatalf("hook called=%v output=%v", called, output)
 	}
 }

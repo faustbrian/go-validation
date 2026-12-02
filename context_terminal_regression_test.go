@@ -396,8 +396,8 @@ func TestAsyncAllCarriedTerminalDoesNotStopActiveCallerAdmission(t *testing.T) {
 			context.Context, validation.Context, int,
 		) validation.Report {
 			calls.Add(1)
-			return deadlineReport(vctx).
-				Merge(finding(vctx, "second", validation.Error))
+			deadline := deadlineReport(vctx) //nolint:contextcheck // the helper builds an independent expired deadline so the report records a deadline, not the caller's state.
+			return deadline.Merge(finding(vctx, "second", validation.Error))
 		}),
 		validation.AsyncValidatorFunc[int](func(
 			context.Context, validation.Context, int,

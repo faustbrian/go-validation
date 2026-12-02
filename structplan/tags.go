@@ -270,7 +270,7 @@ func indirectChecked(value reflect.Value) (reflect.Value, bool) {
 	for dereferenceable(value) {
 		value = indirectStep(value)
 		fast = indirectStep(indirectStep(fast))
-		if dereferenceable(value) && value == fast {
+		if dereferenceable(value) && value == fast { //nolint:govet // reflectvaluecompare: identical reflect.Value states, not Go value equality, mark a pointer cycle.
 			return reflect.Value{}, false
 		}
 	}

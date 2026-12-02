@@ -52,7 +52,7 @@ func TestMiddlewareHookDoesNotOwnRouting(t *testing.T) {
 		called = value == "input"
 		return validation.NewReport(validation.DefaultLimits())
 	})
-	report := hook.Validate(httptest.NewRequest(http.MethodPost, "/", nil), "input")
+	report := hook.Validate(httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil), "input")
 	if !called || !report.Empty() {
 		t.Fatalf("hook called=%v report=%v", called, report)
 	}
