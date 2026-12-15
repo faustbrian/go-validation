@@ -36,6 +36,13 @@
       "digests": [
         "721619a7666ab86da9fd252bf8d05beb9b9568f9e25f0ac569e03a01dca14bc8"
       ]
+    },
+    {
+      "id": "VALIDATION-DEC-007",
+      "digests": [
+        "0550c427ae56e7f9d36c2574fd4f2ff3d6210d07e5f56877ecf12795e17bfb6d",
+        "f68cff51a68ea12737f5030a0a384eb637413a84df282b5791ef3b56ae374ea7"
+      ]
     }
   ]
 }
