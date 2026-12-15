@@ -33,6 +33,22 @@ and executable evidence before updating any pin.
 | VALIDATION-DEC-005 | RFC 9457 Sections 3, 3.1, and 3.2 | `TestProblemAndWriterAreRouterNeutralAndEscaped`; `TestWarningProblemPreservesSeverityAndTruncation`; `TestTransportProjectionsPreserveConformanceAndEscapeLocations` | not assessed; inspired shape has no maintained peer |
 | VALIDATION-DEC-006 | All four pinned sources | `TestTransportProjectionsPreserveConformanceAndEscapeLocations`; transport warning and truncation tests; projection fuzz targets | not assessed; owned cross-projection evidence is not independent peer evidence |
 
+## Upstream review history
+
+### 2026-12-15
+
+- Re-attested every pinned authority after the 90-day review interval
+  lapsed. An independent correctness review approved the re-attestation on
+  2026-12-15.
+- All authority content digests still match the pinned bytes.
+- RFC 6901 errata 8314, 5745 and 3981 and RFC 9457 errata 8858 and 7731 all
+  predate the previous 2026-08-30 review and do not affect the JSON Pointer
+  or problem-details decisions.
+- JSON:API 1.1 remains the latest published version and JSON-RPC 2.0 is
+  unchanged, so the JSON:API, JSON-RPC and shared-projection decisions are
+  unaffected.
+- No pin, decision or behavior changes; only the review date moves.
+
 Run the structural checks with the canonical `golib specification check`.
 Use `golib specification check --online` to re-fetch the bounded authorities
 and verify every reviewed content digest.
