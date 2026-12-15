@@ -485,12 +485,16 @@ Package validationhttp provides router-neutral HTTP report projection and a
 bounded decode-and-validate helper.
 
 A handler decodes and validates a JSON body in one call with a plan compiled
-once at startup, for example by structplan.CompileTags, then maps the typed
-failures to responses:
+once at startup, then maps the typed failures to responses. Build the plan with
+structplan.New and structplan.Add, naming each field after its JSON member so
+finding paths match the body; tag plans report Go field names instead:
+
+    // At startup: structplan.Add(builder, "email", emailOf, rules.Email()),
+    // one Add per JSON member, then plan, err := builder.Compile().
 
     func signup(writer http.ResponseWriter, request *http.Request) {
     	value, report, err := validationhttp.DecodeJSON(request, plan,
-    		validationhttp.DecodeOptions{MaxBytes: 64 << 10})
+    		validationhttp.DecodeOptions{MaxBytes: 64 << 10, RequireJSON: true})
     	var decodeError *validationhttp.DecodeError
     	switch {
     	case errors.As(err, &decodeError):
@@ -505,9 +509,10 @@ failures to responses:
     }
 
 DecodeJSON rejects oversized bodies, unknown fields, malformed JSON and trailing
-data with a *DecodeError before validation runs. A context-terminal report
-also returns a non-nil error; route it before projecting when the application
-distinguishes cancellation.
+data with a *DecodeError before validation runs. Without RequireJSON it does not
+check the Content-Type, so a cookie-authenticated handler then needs separate
+CSRF protection. A context-terminal report also returns a non-nil error;
+route it before projecting when the application distinguishes cancellation.
 
 CONSTANTS
 
@@ -535,6 +540,9 @@ var (
 	ErrTrailingData = errors.New("request body has trailing data")
 	// ErrReadBody marks a failure reading the request body itself.
 	ErrReadBody = errors.New("request body unreadable")
+	// ErrUnsupportedMediaType marks a non-JSON Content-Type when
+	// DecodeOptions.RequireJSON is set.
+	ErrUnsupportedMediaType = errors.New("request body media type unsupported")
 	// ErrInvalidDecode marks a nil request, nil plan or negative MaxBytes.
 	ErrInvalidDecode = errors.New("invalid decode arguments")
 )
@@ -553,8 +561,9 @@ func DecodeJSON[T any](request *http.Request, plan validation.Validator[T],
     A decoded value returns T, the plan's report and report.Err(), so a nil
     error is complete success and a non-nil one is a *validation.InvalidError
     or *validation.ContextError carrying the report for FromReport. Invalid
-    arguments return an error wrapping ErrInvalidDecode before reading. The body
-    is read but not closed; the server owns closing it.
+    arguments return an error wrapping ErrInvalidDecode before reading.
+    The body is read but not closed; the server owns closing it. An upstream
+    http.MaxBytesReader limit is reported as ErrBodyTooLarge.
 
 func WriteProblem(writer http.ResponseWriter, problem Problem) error
     WriteProblem writes caller-owned problem data without routing or binding.
@@ -575,10 +584,11 @@ type DecodeError struct {
     sentinel, such as ErrBodyTooLarge or ErrUnknownField.
 
 func (err *DecodeError) Error() string
-    Error returns the fixed kind text.
+    Error returns the fixed kind text, or a generic text for a zero DecodeError.
 
 func (err *DecodeError) Status() int
-    Status returns 413 for an oversized body and 400 for other body failures.
+    Status returns 413 for an oversized body, 415 for a rejected media type and
+    400 for other body failures, including a zero DecodeError.
 
 func (err *DecodeError) Unwrap() error
     Unwrap returns the kind sentinel for errors.Is.
@@ -590,6 +600,11 @@ type DecodeOptions struct {
 	// Context supplies validation limits, locale and path; the zero Context
 	// uses default limits.
 	Context validation.Context
+	// RequireJSON rejects, before reading, a request whose Content-Type is not
+	// application/json or an application/*+json type, with a 415 DecodeError.
+	// Without it, a cookie-authenticated handler needs separate CSRF
+	// protection: a cross-site form can post a JSON body as text/plain.
+	RequireJSON bool
 }
     DecodeOptions configures DecodeJSON.
 
