@@ -3,7 +3,7 @@
 All notable changes follow Keep a Changelog. The public API follows semantic
 versioning.
 
-## [Unreleased]
+## 3.1.0 - 2026-12-15
 
 ### Added
 
