@@ -13,11 +13,15 @@ versioning.
   and trailing-data bodies return a typed `*DecodeError` with a 413 or 400
   `Status`.
 - `adapters/http`: `FromReportWithOptions` with `ProblemOptions` sets the
-  problem type, defaulting to `about:blank` (RFC 9457), and fills the new
+  problem type, defaulting to `about:blank` (RFC 9457) with the status phrase
+  as its title, and fills the new
   optional `Error.Message` from a supplied catalog. `FromReport` keeps its
   current type until v4.
 - `validationtext.English()`: a default English catalog covering every
   built-in rule code.
+- Record the optional problem type, status-phrase title and `message`
+  member in the [specification decision register](docs/specification-decisions.md):
+  - VALIDATION-DEC-007 sha256:0550c427ae56e7f9d36c2574fd4f2ff3d6210d07e5f56877ecf12795e17bfb6d
 
 ## 3.0.1 - 2026-10-22
 

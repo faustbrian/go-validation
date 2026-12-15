@@ -133,6 +133,26 @@
       "public_behavior": [
         "All projections preserve retained violation order, stable codes, safe parameters, severity, truncation, and report-level blocking state where their public shape supports it, and JSON encoding escapes hostile location text."
       ]
+    },
+    {
+      "id": "VALIDATION-DEC-007",
+      "authoritative_sources": [
+        "rfc9457-source"
+      ],
+      "executable_evidence": [
+        "TestFromReportWithOptionsSetsTypeAndCatalogMessages",
+        "TestEnglishCatalogRendersBuiltInFindings",
+        "TestTransportProjectionsPreserveConformanceAndEscapeLocations"
+      ],
+      "fixtures": [],
+      "fuzz": [],
+      "interoperability_evidence": [],
+      "interoperability_classification": "not assessed",
+      "differential_evidence": [],
+      "differential_classification": "not assessed",
+      "public_behavior": [
+        "FromReportWithOptions sets type to ProblemOptions.Type or about:blank; with about:blank the title is OK or Unprocessable Content, otherwise FromReport's titles remain; when a Catalog is supplied each error gains an optional message member holding validationtext.Messages text, omitted when empty. FromReport output is unchanged."
+      ]
     }
   ]
 }

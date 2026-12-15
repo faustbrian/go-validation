@@ -203,7 +203,8 @@ func TestFromReportWithOptionsSetsTypeAndCatalogMessages(t *testing.T) {
 	problem := validationhttp.FromReportWithOptions(report, validationhttp.ProblemOptions{
 		Catalog: validationtext.English(),
 	})
-	if problem.Type != "about:blank" || problem.Status != http.StatusUnprocessableEntity {
+	if problem.Type != "about:blank" || problem.Title != "Unprocessable Content" ||
+		problem.Status != http.StatusUnprocessableEntity {
 		t.Fatalf("problem = %#v", problem)
 	}
 	if len(problem.Errors) != 1 || problem.Errors[0].Code != "rune_length" ||
@@ -213,8 +214,15 @@ func TestFromReportWithOptionsSetsTypeAndCatalogMessages(t *testing.T) {
 
 	custom := validationhttp.FromReportWithOptions(report,
 		validationhttp.ProblemOptions{Type: "https://example.com/problems/validation"})
-	if custom.Type != "https://example.com/problems/validation" || custom.Errors[0].Message != "" {
+	if custom.Type != "https://example.com/problems/validation" || custom.Title != "Validation failed" ||
+		custom.Errors[0].Message != "" {
 		t.Fatalf("problem without catalog = %#v", custom)
+	}
+	warnings := validation.NewReport(validation.DefaultLimits()).Add(
+		validation.NewViolation(validation.RootPath(), "deprecated_field", validation.Warning, nil, nil))
+	if problem := validationhttp.FromReportWithOptions(warnings, validationhttp.ProblemOptions{}); problem.Status != http.StatusOK ||
+		problem.Title != "OK" || problem.Errors[0].Message != "" {
+		t.Fatalf("warning problem = %#v", problem)
 	}
 	if legacy := validationhttp.FromReport(report); legacy.Type != "https://validation.invalid/problem" {
 		t.Fatalf("FromReport type = %q, want the unchanged legacy default", legacy.Type)

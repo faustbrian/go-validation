@@ -202,6 +202,36 @@ Additional authoritative source: `{"id":"jsonrpc-source","version":"JSON-RPC 2.0
 [RFC2119]: https://www.rfc-editor.org/rfc/rfc2119
 [RFC8174]: https://www.rfc-editor.org/rfc/rfc8174
 
+
+## VALIDATION-DEC-007: Configurable HTTP problem type and optional catalog message
+
+Status `resolved`; owner `validation maintainers`; classification `optional behavior`;
+decision scope `transport-specific`; specification `RFC 9457 Problem Details for HTTP APIs`;
+version `RFC 9457`; source authority `rfc9457-source`; authority URL
+https://www.rfc-editor.org/rfc/rfc9457.txt; section `Sections 3.1.1, 3.2, and 4.2.1`; requirement strength
+`SHOULD`.
+
+| Field | Decision |
+| --- | --- |
+| Issue | FromReport fixes a package-owned problem type, while RFC 9457 treats about:blank as the default type whose title should match the status phrase, and consumers need human-readable text beside each stable code without changing the existing projection. |
+| Credible interpretations | `Change FromReport to emit about:blank and catalog text in place, altering the v3 transport contract.`; `Add FromReportWithOptions, which defaults the type to about:blank with the RFC 9110 status phrase as title and adds an optional message extension member to each error, while FromReport stays unchanged until v4.` |
+| Known peer behavior | Problem Details implementations commonly use about:blank with the status phrase as title and add application-specific per-error text; no maintained peer implements this package's catalog containment policy. |
+| Selected behavior | FromReportWithOptions sets type to ProblemOptions.Type or about:blank; with about:blank the title is OK or Unprocessable Content, otherwise FromReport's titles remain; when a Catalog is supplied each error gains an optional message member holding validationtext.Messages text, omitted when empty. FromReport output is unchanged. |
+| Rationale | An additive option lets consumers adopt the RFC 9457 default and localized text now without changing FromReport's fixed type and titles inside the v3 compatibility window; the v4 default change is recorded separately. |
+| Security consequences | Message text passes validationtext's panic containment, length, UTF-8 and control-character checks and is HTML-escaped; codes, paths, parameters, causes and rejected values are unchanged or excluded as before. |
+| Resource consequences | Catalog lookups run synchronously once per retained finding under the Context string limit; projection remains linear in the bounded report. |
+| Compatibility consequences | Additive in v3: FromReport keeps its type, titles and fields, and the message member is omitted when empty, so existing problem documents encode identically. Changing FromReport's default type is a v4 item. |
+| Wire consequences | FromReportWithOptions documents may carry type about:blank, a status-phrase title, a caller-chosen type, and a message member inside error objects; status and media type are unchanged. |
+| Executable evidence | `TestFromReportWithOptionsSetsTypeAndCatalogMessages`; `TestEnglishCatalogRendersBuiltInFindings`; `TestTransportProjectionsPreserveConformanceAndEscapeLocations` |
+| Fixture evidence | None. |
+| Fuzz evidence | None. |
+| Interoperability evidence | None. |
+| Differential evidence | None. |
+| Public APIs | `validationhttp.FromReportWithOptions`; `validationhttp.ProblemOptions`; `validationhttp.Error`; `validationtext.English` |
+| Documentation | `docs/specification-decisions.md`; `docs/guides.md`; `docs/compatibility.md` |
+| Upstream status | RFC 9457 errata are monitored independently from the pinned normative text. |
+| Reconsider when | RFC 9457 is superseded, v4 changes FromReport's default type, or the HTTP projection changes its title or extension policy. |
+
 ## Local validation boundary corrections
 
 The six external projection decisions and authority pins are unchanged.

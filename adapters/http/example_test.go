@@ -1,6 +1,7 @@
 package validationhttp_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -47,11 +48,11 @@ func ExampleDecodeJSON() {
 		`{"name":"Ada","email":"ada@example.com","admin":true}`,
 	} {
 		recorder := httptest.NewRecorder()
-		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/signup", strings.NewReader(body)))
+		handler.ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/signup", strings.NewReader(body)))
 		fmt.Print(recorder.Code, " ", recorder.Body.String())
 	}
 	// Output:
 	// 200 welcome Ada
-	// 422 {"type":"about:blank","title":"Validation failed","status":422,"errors":[{"path":"Email","code":"email","severity":"error","message":"This field must be a valid email address."}]}
+	// 422 {"type":"about:blank","title":"Unprocessable Content","status":422,"errors":[{"path":"Email","code":"email","severity":"error","message":"This field must be a valid email address."}]}
 	// 400 request body has unknown field
 }

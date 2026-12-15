@@ -104,6 +104,9 @@ func FromReport(report validation.Report) Problem {
 
 // FromReportWithOptions projects like FromReport, with a configurable problem
 // type defaulting to about:blank and optional per-finding catalog messages.
+// With the about:blank type the title is the RFC 9110 status phrase, OK or
+// Unprocessable Content, as RFC 9457 Section 4.2.1 recommends; another type
+// keeps FromReport's titles.
 // Catalog lookups run synchronously with validationtext's panic containment
 // and text checks; codes, paths and parameters are unchanged.
 func FromReportWithOptions(report validation.Report, options ProblemOptions) Problem {
@@ -112,6 +115,10 @@ func FromReportWithOptions(report validation.Report, options ProblemOptions) Pro
 	if problem.Type == "" {
 		problem.Type = DefaultProblemType
 	}
+	if problem.Type == DefaultProblemType {
+		// RFC 9457 Section 4.2.1: an about:blank title is the status phrase.
+		problem.Title = statusPhrase(problem.Status)
+	}
 	if options.Catalog != nil {
 		messages := validationtext.Messages(options.Context, report, options.Catalog)
 		for index := range problem.Errors {
@@ -119,6 +126,15 @@ func FromReportWithOptions(report validation.Report, options ProblemOptions) Pro
 		}
 	}
 	return problem
+}
+
+// statusPhrase returns the RFC 9110 reason phrase for the two statuses
+// FromReport produces.
+func statusPhrase(status int) string {
+	if status == http.StatusUnprocessableEntity {
+		return "Unprocessable Content"
+	}
+	return "OK"
 }
 
 func severity(value validation.Severity) string {

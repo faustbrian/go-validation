@@ -32,6 +32,7 @@ and executable evidence before updating any pin.
 | VALIDATION-DEC-004 | JSON-RPC 2.0 Section 5.1 | `TestInvalidParamsPreservesSafeStableData`; `TestInvalidParamsProjectsWarningsAndTruncation`; `TestTransportProjectionsPreserveConformanceAndEscapeLocations` | not assessed; server-defined data has no maintained peer |
 | VALIDATION-DEC-005 | RFC 9457 Sections 3, 3.1, and 3.2 | `TestProblemAndWriterAreRouterNeutralAndEscaped`; `TestWarningProblemPreservesSeverityAndTruncation`; `TestTransportProjectionsPreserveConformanceAndEscapeLocations` | not assessed; inspired shape has no maintained peer |
 | VALIDATION-DEC-006 | All four pinned sources | `TestTransportProjectionsPreserveConformanceAndEscapeLocations`; transport warning and truncation tests; projection fuzz targets | not assessed; owned cross-projection evidence is not independent peer evidence |
+| VALIDATION-DEC-007 | RFC 9457 Sections 3.1.1, 3.2, and 4.2.1 | `TestFromReportWithOptionsSetsTypeAndCatalogMessages`; `TestEnglishCatalogRendersBuiltInFindings`; `TestTransportProjectionsPreserveConformanceAndEscapeLocations` | not assessed; optional members have no maintained peer |
 
 Run the structural checks with the canonical `golib specification check`.
 Use `golib specification check --online` to re-fetch the bounded authorities

@@ -639,8 +639,11 @@ func FromReport(report validation.Report) Problem
 func FromReportWithOptions(report validation.Report, options ProblemOptions) Problem
     FromReportWithOptions projects like FromReport, with a configurable problem
     type defaulting to about:blank and optional per-finding catalog messages.
-    Catalog lookups run synchronously with validationtext's panic containment
-    and text checks; codes, paths and parameters are unchanged.
+    With the about:blank type the title is the RFC 9110 status phrase,
+    OK or Unprocessable Content, as RFC 9457 Section 4.2.1 recommends;
+    another type keeps FromReport's titles. Catalog lookups run synchronously
+    with validationtext's panic containment and text checks; codes, paths and
+    parameters are unchanged.
 
 type ProblemOptions struct {
 	// Type is the problem type URI; empty selects DefaultProblemType.
