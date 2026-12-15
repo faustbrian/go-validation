@@ -481,9 +481,80 @@ type Validator interface {
 
 package validationhttp // import "github.com/faustbrian/go-validation/v3/adapters/http"
 
-Package validationhttp provides router-neutral HTTP report projection.
+Package validationhttp provides router-neutral HTTP report projection and a
+bounded decode-and-validate helper.
+
+A handler decodes and validates a JSON body in one call with a plan compiled
+once at startup, for example by structplan.CompileTags, then maps the typed
+failures to responses:
+
+    func signup(writer http.ResponseWriter, request *http.Request) {
+    	value, report, err := validationhttp.DecodeJSON(request, plan,
+    		validationhttp.DecodeOptions{MaxBytes: 64 << 10})
+    	var decodeError *validationhttp.DecodeError
+    	switch {
+    	case errors.As(err, &decodeError):
+    		http.Error(writer, decodeError.Error(), decodeError.Status())
+    		return
+    	case err != nil:
+    		_ = validationhttp.WriteProblem(writer, validationhttp.FromReportWithOptions(
+    			report, validationhttp.ProblemOptions{Catalog: validationtext.English()}))
+    		return
+    	}
+    	// value is decoded and valid.
+    }
+
+DecodeJSON rejects oversized bodies, unknown fields, malformed JSON and trailing
+data with a *DecodeError before validation runs. A context-terminal report
+also returns a non-nil error; route it before projecting when the application
+distinguishes cancellation.
+
+CONSTANTS
+
+const DefaultMaxBodyBytes int64 = 1 << 20
+    DefaultMaxBodyBytes is the body bound DecodeJSON uses when
+    DecodeOptions.MaxBytes is zero.
+
+const DefaultProblemType = "about:blank"
+    DefaultProblemType is the RFC 9457 type FromReportWithOptions uses when
+    ProblemOptions.Type is empty. FromReport keeps its fixed legacy type.
+
+
+VARIABLES
+
+var (
+	// ErrBodyTooLarge marks a request body longer than the decode bound.
+	ErrBodyTooLarge = errors.New("request body too large")
+	// ErrEmptyBody marks a request without a JSON value.
+	ErrEmptyBody = errors.New("request body empty")
+	// ErrMalformedBody marks invalid JSON or JSON that does not fit the target type.
+	ErrMalformedBody = errors.New("request body malformed")
+	// ErrUnknownField marks a JSON object member the target type does not declare.
+	ErrUnknownField = errors.New("request body has unknown field")
+	// ErrTrailingData marks data after the first JSON value.
+	ErrTrailingData = errors.New("request body has trailing data")
+	// ErrReadBody marks a failure reading the request body itself.
+	ErrReadBody = errors.New("request body unreadable")
+	// ErrInvalidDecode marks a nil request, nil plan or negative MaxBytes.
+	ErrInvalidDecode = errors.New("invalid decode arguments")
+)
 
 FUNCTIONS
+
+func DecodeJSON[T any](request *http.Request, plan validation.Validator[T],
+	options DecodeOptions,
+) (T, validation.Report, error)
+    DecodeJSON reads at most MaxBytes of the request body, decodes exactly one
+    JSON value into T with unknown object fields rejected, and validates it
+    with the caller's compiled plan, panic-contained. It reflects only through
+    encoding/json; there is no registry or binding beyond plan.
+
+    A body failure returns the zero T, an empty report and a *DecodeError.
+    A decoded value returns T, the plan's report and report.Err(), so a nil
+    error is complete success and a non-nil one is a *validation.InvalidError
+    or *validation.ContextError carrying the report for FromReport. Invalid
+    arguments return an error wrapping ErrInvalidDecode before reading. The body
+    is read but not closed; the server owns closing it.
 
 func WriteProblem(writer http.ResponseWriter, problem Problem) error
     WriteProblem writes caller-owned problem data without routing or binding.
@@ -496,6 +567,32 @@ func WriteProblem(writer http.ResponseWriter, problem Problem) error
 
 TYPES
 
+type DecodeError struct {
+	// Has unexported fields.
+}
+    DecodeError is a typed body failure from DecodeJSON. Its message is fixed
+    per kind and never contains request content; Unwrap returns the kind
+    sentinel, such as ErrBodyTooLarge or ErrUnknownField.
+
+func (err *DecodeError) Error() string
+    Error returns the fixed kind text.
+
+func (err *DecodeError) Status() int
+    Status returns 413 for an oversized body and 400 for other body failures.
+
+func (err *DecodeError) Unwrap() error
+    Unwrap returns the kind sentinel for errors.Is.
+
+type DecodeOptions struct {
+	// MaxBytes bounds the body read; zero selects DefaultMaxBodyBytes and a
+	// negative value is rejected.
+	MaxBytes int64
+	// Context supplies validation limits, locale and path; the zero Context
+	// uses default limits.
+	Context validation.Context
+}
+    DecodeOptions configures DecodeJSON.
+
 type Error struct {
 	// Path is the human display path, which may contain application names.
 	Path string `json:"path"`
@@ -505,6 +602,9 @@ type Error struct {
 	Parameters map[string]string `json:"parameters,omitempty"`
 	// Severity is error or warning from the source finding.
 	Severity string `json:"severity"`
+	// Message is HTML-escaped catalog prose, set only by FromReportWithOptions
+	// with a Catalog that has text for the finding.
+	Message string `json:"message,omitempty"`
 }
     Error is one safe HTTP validation finding.
 
@@ -535,6 +635,25 @@ type Problem struct {
 func FromReport(report validation.Report) Problem
     FromReport projects validation findings into an unprocessable-content
     problem. Applications must route context termination before calling it.
+
+func FromReportWithOptions(report validation.Report, options ProblemOptions) Problem
+    FromReportWithOptions projects like FromReport, with a configurable problem
+    type defaulting to about:blank and optional per-finding catalog messages.
+    Catalog lookups run synchronously with validationtext's panic containment
+    and text checks; codes, paths and parameters are unchanged.
+
+type ProblemOptions struct {
+	// Type is the problem type URI; empty selects DefaultProblemType.
+	Type string
+	// Catalog supplies Error.Message through validationtext.Messages; nil
+	// leaves every Message empty. validationtext.English covers every
+	// built-in rule code.
+	Catalog validationtext.Catalog
+	// Context supplies the catalog locale and text limits; the zero Context
+	// uses default limits and an empty locale.
+	Context validation.Context
+}
+    ProblemOptions configures FromReportWithOptions.
 
 package validationjsonapi // import "github.com/faustbrian/go-validation/v3/adapters/jsonapi"
 
@@ -1328,6 +1447,12 @@ type Catalog interface {
 	Lookup(locale, code string, parameters map[string]string) (string, bool)
 }
     Catalog looks up application-facing prose without changing rule semantics.
+
+func English() Catalog
+    English returns the default English catalog for every built-in rule code.
+    It answers for every locale, so use it as the default or wrap it to select
+    another catalog by locale. Custom codes are not found and keep empty Text.
+    It is immutable and safe for concurrent use.
 
 type Message struct {
 	// Path is the raw human display path; only translated Text receives HTML escaping.

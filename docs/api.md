@@ -52,16 +52,17 @@ plan or cache construction.
 - `adapters/jsonapi` (`validationjsonapi`): JSON:API documents, error objects,
   source pointers,
   and package-defined severity, truncation, and blocking metadata.
-- `adapters/http` (`validationhttp`): RFC 9457-inspired problems and
-  router-neutral hooks; it
-  does not claim a complete RFC 9457 implementation.
+- `adapters/http` (`validationhttp`): RFC 9457-inspired problems,
+  router-neutral hooks and the bounded `DecodeJSON` decode-and-validate
+  helper; it does not claim a complete RFC 9457 implementation.
 - `adapters/config` (`validationconfig`): the small `Validate() error` config
   contract.
 - `adapters/service` (`validationservice`): cancellation-aware service hooks
   and chains.
 - `validationobserve`: bounded labels without paths, values, or parameters.
 - `validationtext`: bounded, panic-safe, control-free, HTML-escaped
-  application message catalogs that cannot alter machine path or code.
+  application message catalogs that cannot alter machine path or code, and the
+  default `English` catalog for every built-in rule code.
 - `validationtest`: fixtures, consumer assertions, conformance tables, and
   mutation helpers.
 

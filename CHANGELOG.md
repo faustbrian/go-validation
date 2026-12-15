@@ -3,6 +3,22 @@
 All notable changes follow Keep a Changelog. The public API follows semantic
 versioning.
 
+## [Unreleased]
+
+### Added
+
+- `adapters/http`: `DecodeJSON[T]` reads a bounded request body, decodes one
+  JSON value with unknown fields rejected and validates it with a
+  caller-compiled plan in one call. Oversized, empty, malformed, unknown-field
+  and trailing-data bodies return a typed `*DecodeError` with a 413 or 400
+  `Status`.
+- `adapters/http`: `FromReportWithOptions` with `ProblemOptions` sets the
+  problem type, defaulting to `about:blank` (RFC 9457), and fills the new
+  optional `Error.Message` from a supplied catalog. `FromReport` keeps its
+  current type until v4.
+- `validationtext.English()`: a default English catalog covering every
+  built-in rule code.
+
 ## 3.0.1 - 2026-10-22
 
 ### Changed
@@ -10,8 +26,6 @@ versioning.
 - Publish the current source and documentation with a fresh immutable tag.
 - Build with Go 1.27.3 to address GO-2026-6809 in `crypto/x509`.
   Consumers should use Go 1.27.3 or newer.
-
-## [Unreleased]
 
 ## [3.0.0] - 2026-10-13
 

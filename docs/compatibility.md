@@ -34,3 +34,10 @@ package-defined syntactic profiles rather than external conformance claims.
 
 `api/baseline.txt` is the mechanical exported-API snapshot. It complements
 behavior tests; it does not prove semantic compatibility by itself.
+
+## Planned for v4
+
+- `validationhttp.FromReport` keeps its fixed
+  `https://validation.invalid/problem` type throughout v3. In v4 its default
+  becomes `about:blank` (RFC 9457 Section 4.2.1), matching
+  `FromReportWithOptions`.

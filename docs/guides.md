@@ -101,6 +101,9 @@ parameters are available only through explicit accessors.
 Implement `validationtext.Catalog`. `Messages` passes locale, stable code, and
 a defensive copy of safe parameters to the application catalog. Missing
 messages remain empty. Translation cannot replace codes or paths.
+`validationtext.English()` is a default catalog with an English sentence for
+every built-in rule code; it answers for every locale and leaves custom codes
+empty, so wrap it to choose other catalogs by locale.
 
 ## JSON-RPC, JSON:API, and HTTP
 
@@ -117,9 +120,17 @@ messages remain empty. Translation cannot replace codes or paths.
 - `validationhttp.FromReport(report)` from `adapters/http` returns a problem document;
   `WriteProblem` writes it with `application/problem+json`. This is an RFC
   9457-inspired integration shape, not a complete compliance claim.
+  `FromReportWithOptions` adds a problem type that defaults to `about:blank`
+  and an optional per-finding `message` from a `validationtext.Catalog`.
+- `validationhttp.DecodeJSON(request, plan, options)` from `adapters/http`
+  reads a bounded body, rejects unknown fields and trailing data, and
+  validates with a caller-compiled plan in one call. Body failures are a
+  `*DecodeError` whose `Status` is 413 or 400; validation failures return the
+  report and `report.Err()`. See the package documentation for a handler.
 
-These packages do not bind requests, choose routes, or own transport control
-flow. Applications must route `ContextError` before projecting findings.
+Apart from `DecodeJSON`, these packages do not read requests; none choose
+routes or own transport control flow. Applications must route `ContextError`
+before projecting findings.
 `validationhttp.Hook[T]` is an optional router integration seam.
 See the [specification decision register](specification-decisions.md) for the
 exact source pins, selected behavior, and compatibility boundaries.

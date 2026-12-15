@@ -1,4 +1,30 @@
-// Package validationhttp provides router-neutral HTTP report projection.
+// Package validationhttp provides router-neutral HTTP report projection and a
+// bounded decode-and-validate helper.
+//
+// A handler decodes and validates a JSON body in one call with a plan
+// compiled once at startup, for example by structplan.CompileTags, then maps
+// the typed failures to responses:
+//
+//	func signup(writer http.ResponseWriter, request *http.Request) {
+//		value, report, err := validationhttp.DecodeJSON(request, plan,
+//			validationhttp.DecodeOptions{MaxBytes: 64 << 10})
+//		var decodeError *validationhttp.DecodeError
+//		switch {
+//		case errors.As(err, &decodeError):
+//			http.Error(writer, decodeError.Error(), decodeError.Status())
+//			return
+//		case err != nil:
+//			_ = validationhttp.WriteProblem(writer, validationhttp.FromReportWithOptions(
+//				report, validationhttp.ProblemOptions{Catalog: validationtext.English()}))
+//			return
+//		}
+//		// value is decoded and valid.
+//	}
+//
+// DecodeJSON rejects oversized bodies, unknown fields, malformed JSON and
+// trailing data with a *DecodeError before validation runs. A context-terminal
+// report also returns a non-nil error; route it before projecting when the
+// application distinguishes cancellation.
 package validationhttp
 
 import (
@@ -7,6 +33,7 @@ import (
 	"net/http"
 
 	validation "github.com/faustbrian/go-validation/v3"
+	"github.com/faustbrian/go-validation/v3/validationtext"
 )
 
 // Problem is RFC 9457-inspired, with package extensions; it is not complete.
@@ -33,6 +60,26 @@ type Error struct {
 	Parameters map[string]string `json:"parameters,omitempty"`
 	// Severity is error or warning from the source finding.
 	Severity string `json:"severity"`
+	// Message is HTML-escaped catalog prose, set only by FromReportWithOptions
+	// with a Catalog that has text for the finding.
+	Message string `json:"message,omitempty"`
+}
+
+// DefaultProblemType is the RFC 9457 type FromReportWithOptions uses when
+// ProblemOptions.Type is empty. FromReport keeps its fixed legacy type.
+const DefaultProblemType = "about:blank"
+
+// ProblemOptions configures FromReportWithOptions.
+type ProblemOptions struct {
+	// Type is the problem type URI; empty selects DefaultProblemType.
+	Type string
+	// Catalog supplies Error.Message through validationtext.Messages; nil
+	// leaves every Message empty. validationtext.English covers every
+	// built-in rule code.
+	Catalog validationtext.Catalog
+	// Context supplies the catalog locale and text limits; the zero Context
+	// uses default limits and an empty locale.
+	Context validation.Context
 }
 
 // FromReport projects validation findings into an unprocessable-content
@@ -53,6 +100,25 @@ func FromReport(report validation.Report) Problem {
 	}
 	return Problem{Type: "https://validation.invalid/problem", Title: title,
 		Status: status, Errors: errors, Truncated: report.Truncated()}
+}
+
+// FromReportWithOptions projects like FromReport, with a configurable problem
+// type defaulting to about:blank and optional per-finding catalog messages.
+// Catalog lookups run synchronously with validationtext's panic containment
+// and text checks; codes, paths and parameters are unchanged.
+func FromReportWithOptions(report validation.Report, options ProblemOptions) Problem {
+	problem := FromReport(report)
+	problem.Type = options.Type
+	if problem.Type == "" {
+		problem.Type = DefaultProblemType
+	}
+	if options.Catalog != nil {
+		messages := validationtext.Messages(options.Context, report, options.Catalog)
+		for index := range problem.Errors {
+			problem.Errors[index].Message = messages[index].Text
+		}
+	}
+	return problem
 }
 
 func severity(value validation.Severity) string {
