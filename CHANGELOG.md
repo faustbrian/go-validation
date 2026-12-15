@@ -11,7 +11,8 @@ versioning.
   JSON value with unknown fields rejected and validates it with a
   caller-compiled plan in one call. Oversized, empty, malformed, unknown-field
   and trailing-data bodies return a typed `*DecodeError` with a 413 or 400
-  `Status`.
+  `Status`; an upstream `http.MaxBytesReader` limit also maps to 413. The
+  optional `RequireJSON` rejects a non-JSON `Content-Type` with 415.
 - `adapters/http`: `FromReportWithOptions` with `ProblemOptions` sets the
   problem type, defaulting to `about:blank` (RFC 9457) with the status phrase
   as its title, and fills the new
@@ -21,7 +22,7 @@ versioning.
   built-in rule code.
 - Record the optional problem type, status-phrase title and `message`
   member in the [specification decision register](docs/specification-decisions.md):
-  - VALIDATION-DEC-007 sha256:0550c427ae56e7f9d36c2574fd4f2ff3d6210d07e5f56877ecf12795e17bfb6d
+  - VALIDATION-DEC-007 sha256:f68cff51a68ea12737f5030a0a384eb637413a84df282b5791ef3b56ae374ea7
 
 ## 3.0.1 - 2026-10-22
 

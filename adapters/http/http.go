@@ -2,12 +2,17 @@
 // bounded decode-and-validate helper.
 //
 // A handler decodes and validates a JSON body in one call with a plan
-// compiled once at startup, for example by structplan.CompileTags, then maps
-// the typed failures to responses:
+// compiled once at startup, then maps the typed failures to responses. Build
+// the plan with structplan.New and structplan.Add, naming each field after its
+// JSON member so finding paths match the body; tag plans report Go field
+// names instead:
+//
+//	// At startup: structplan.Add(builder, "email", emailOf, rules.Email()),
+//	// one Add per JSON member, then plan, err := builder.Compile().
 //
 //	func signup(writer http.ResponseWriter, request *http.Request) {
 //		value, report, err := validationhttp.DecodeJSON(request, plan,
-//			validationhttp.DecodeOptions{MaxBytes: 64 << 10})
+//			validationhttp.DecodeOptions{MaxBytes: 64 << 10, RequireJSON: true})
 //		var decodeError *validationhttp.DecodeError
 //		switch {
 //		case errors.As(err, &decodeError):
@@ -22,7 +27,9 @@
 //	}
 //
 // DecodeJSON rejects oversized bodies, unknown fields, malformed JSON and
-// trailing data with a *DecodeError before validation runs. A context-terminal
+// trailing data with a *DecodeError before validation runs. Without
+// RequireJSON it does not check the Content-Type, so a cookie-authenticated
+// handler then needs separate CSRF protection. A context-terminal
 // report also returns a non-nil error; route it before projecting when the
 // application distinguishes cancellation.
 package validationhttp

@@ -222,7 +222,7 @@ https://www.rfc-editor.org/rfc/rfc9457.txt; section `Sections 3.1.1, 3.2, and 4.
 | Resource consequences | Catalog lookups run synchronously once per retained finding under the Context string limit; projection remains linear in the bounded report. |
 | Compatibility consequences | Additive in v3: FromReport keeps its type, titles and fields, and the message member is omitted when empty, so existing problem documents encode identically. Changing FromReport's default type is a v4 item. |
 | Wire consequences | FromReportWithOptions documents may carry type about:blank, a status-phrase title, a caller-chosen type, and a message member inside error objects; status and media type are unchanged. |
-| Executable evidence | `TestFromReportWithOptionsSetsTypeAndCatalogMessages`; `TestEnglishCatalogRendersBuiltInFindings`; `TestTransportProjectionsPreserveConformanceAndEscapeLocations` |
+| Executable evidence | `TestFromReportWithOptionsSetsTypeAndCatalogMessages`; `TestFromReportWithOptionsEscapesHostileCatalogParameters`; `TestEnglishCatalogRendersBuiltInFindings`; `TestTransportProjectionsPreserveConformanceAndEscapeLocations` |
 | Fixture evidence | None. |
 | Fuzz evidence | None. |
 | Interoperability evidence | None. |

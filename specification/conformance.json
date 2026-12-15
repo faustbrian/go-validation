@@ -141,6 +141,7 @@
       ],
       "executable_evidence": [
         "TestFromReportWithOptionsSetsTypeAndCatalogMessages",
+        "TestFromReportWithOptionsEscapesHostileCatalogParameters",
         "TestEnglishCatalogRendersBuiltInFindings",
         "TestTransportProjectionsPreserveConformanceAndEscapeLocations"
       ],

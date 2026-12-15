@@ -92,6 +92,8 @@ var englishMessages = map[string]englishMessage{
 	"collection_limit": fixed("This field has too many items to validate."),
 	"path_limit":       fixed("The location of this field is too long to report."),
 	"validator_panic":  fixed("This field could not be validated."),
+	// Diagnostics whose own code, path or parameters break the limits.
+	"invalid_violation": fixed("This field failed validation with an unreportable diagnostic."),
 }
 
 // English returns the default English catalog for every built-in rule code.

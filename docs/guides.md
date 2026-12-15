@@ -125,8 +125,13 @@ empty, so wrap it to choose other catalogs by locale.
 - `validationhttp.DecodeJSON(request, plan, options)` from `adapters/http`
   reads a bounded body, rejects unknown fields and trailing data, and
   validates with a caller-compiled plan in one call. Body failures are a
-  `*DecodeError` whose `Status` is 413 or 400; validation failures return the
-  report and `report.Err()`. See the package documentation for a handler.
+  `*DecodeError` whose `Status` is 413, 415 or 400; validation failures return
+  the report and `report.Err()`. Name typed-plan fields after their JSON
+  members so finding paths match the body; tag plans report Go field names.
+  `RequireJSON` rejects non-JSON `Content-Type` values with 415. Without it, a
+  cookie-authenticated handler needs separate CSRF protection, because a
+  cross-site form can post a JSON body as `text/plain`. See the package
+  documentation for a handler.
 
 Apart from `DecodeJSON`, these packages do not read requests; none choose
 routes or own transport control flow. Applications must route `ContextError`

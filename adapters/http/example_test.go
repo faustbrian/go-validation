@@ -10,23 +10,40 @@ import (
 
 	validation "github.com/faustbrian/go-validation/v3"
 	validationhttp "github.com/faustbrian/go-validation/v3/adapters/http"
+	"github.com/faustbrian/go-validation/v3/rules"
 	"github.com/faustbrian/go-validation/v3/structplan"
 	"github.com/faustbrian/go-validation/v3/validationtext"
 )
 
 type Signup struct {
-	Name  string `json:"name" validate:"required,min=2,max=20"`
-	Email string `json:"email" validate:"required,email"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
 }
 
-func ExampleDecodeJSON() {
-	plan, err := structplan.CompileTags[Signup](validation.DefaultLimits())
+// signupPlan names each field after its JSON member, so finding paths match
+// the request body. Tag plans report Go field names instead.
+func signupPlan() *structplan.Plan[Signup] {
+	builder := structplan.New[Signup](validation.DefaultLimits())
+	if err := structplan.Add(builder, "name", func(value Signup) string { return value.Name },
+		rules.RuneLength(2, 20)); err != nil {
+		panic(err)
+	}
+	if err := structplan.Add(builder, "email", func(value Signup) string { return value.Email },
+		rules.Email()); err != nil {
+		panic(err)
+	}
+	plan, err := builder.Compile()
 	if err != nil {
 		panic(err)
 	}
+	return plan
+}
+
+func ExampleDecodeJSON() {
+	plan := signupPlan()
 	handler := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		value, report, err := validationhttp.DecodeJSON(request, plan,
-			validationhttp.DecodeOptions{MaxBytes: 64 << 10})
+			validationhttp.DecodeOptions{MaxBytes: 64 << 10, RequireJSON: true})
 		var decodeError *validationhttp.DecodeError
 		switch {
 		case errors.As(err, &decodeError):
@@ -48,11 +65,13 @@ func ExampleDecodeJSON() {
 		`{"name":"Ada","email":"ada@example.com","admin":true}`,
 	} {
 		recorder := httptest.NewRecorder()
-		handler.ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/signup", strings.NewReader(body)))
+		request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/signup", strings.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
+		handler.ServeHTTP(recorder, request)
 		fmt.Print(recorder.Code, " ", recorder.Body.String())
 	}
 	// Output:
 	// 200 welcome Ada
-	// 422 {"type":"about:blank","title":"Unprocessable Content","status":422,"errors":[{"path":"Email","code":"email","severity":"error","message":"This field must be a valid email address."}]}
+	// 422 {"type":"about:blank","title":"Unprocessable Content","status":422,"errors":[{"path":"email","code":"email","severity":"error","message":"This field must be a valid email address."}]}
 	// 400 request body has unknown field
 }

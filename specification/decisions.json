@@ -321,6 +321,7 @@
       "wire_consequences": "FromReportWithOptions documents may carry type about:blank, a status-phrase title, a caller-chosen type, and a message member inside error objects; status and media type are unchanged.",
       "executable_evidence": [
         "TestFromReportWithOptionsSetsTypeAndCatalogMessages",
+        "TestFromReportWithOptionsEscapesHostileCatalogParameters",
         "TestEnglishCatalogRendersBuiltInFindings",
         "TestTransportProjectionsPreserveConformanceAndEscapeLocations"
       ],

@@ -12,6 +12,9 @@ import (
 	"testing"
 )
 
+// codeConsumerFunctions take a code to look one up, not to emit it.
+var codeConsumerFunctions = []string{"HasCode", "RequireCode", "safeLookup", "Lookup"}
+
 // codeSourceFunctions return built-in codes that callers forward through a
 // variable named code instead of passing a literal.
 var codeSourceFunctions = []string{"evaluateTagRule"}
@@ -19,10 +22,12 @@ var codeSourceFunctions = []string{"evaluateTagRule"}
 // TestEnglishCatalogCoversEveryBuiltInCode scans the module's non-test source
 // for every code it can emit: literal arguments in the code position of any
 // module function with a string parameter named code (NewViolation, rule and
-// plan helpers), plus string literals returned by codeSourceFunctions. A new
-// code without an English entry, a stale entry, or a code passed in a form
-// the scan cannot classify fails the test. A forwarded variable named code or
-// a Code() call re-reports a code already counted at its origin.
+// plan helpers), composite-literal fields keyed code, and string literals
+// returned by codeSourceFunctions. A new code without an English entry, a stale
+// entry, or a code in a form the scan cannot classify fails the test. An
+// identifier is accepted only when it is a code parameter of the enclosing
+// function or holds a codeSourceFunctions result; a Code() call re-reports a
+// code already counted at its origin.
 func TestEnglishCatalogCoversEveryBuiltInCode(t *testing.T) {
 	t.Parallel()
 
@@ -37,7 +42,8 @@ func TestEnglishCatalogCoversEveryBuiltInCode(t *testing.T) {
 			index := 0
 			for _, field := range function.Type.Params.List {
 				for _, name := range field.Names {
-					if name.Name == "code" && isStringType(field.Type) {
+					if name.Name == "code" && isStringType(field.Type) &&
+						!slices.Contains(codeConsumerFunctions, function.Name.Name) {
 						codeParameter[function.Name.Name] = index
 					}
 					index++
@@ -57,55 +63,54 @@ func TestEnglishCatalogCoversEveryBuiltInCode(t *testing.T) {
 	emitted := make(map[string]token.Position)
 	foundSources := make(map[string]bool)
 	for _, file := range files {
-		ast.Inspect(file, func(node ast.Node) bool {
-			switch node := node.(type) {
-			case *ast.CallExpr:
-				index, found := codeParameter[calleeName(node.Fun)]
-				if !found || index >= len(node.Args) {
-					return true
-				}
-				switch argument := node.Args[index].(type) {
+		for _, declaration := range file.Decls {
+			function, ok := declaration.(*ast.FuncDecl)
+			if !ok || function.Body == nil {
+				continue
+			}
+			if slices.Contains(codeSourceFunctions, function.Name.Name) {
+				foundSources[function.Name.Name] = true
+				collectReturnedCodes(function.Body, emitted)
+			}
+			forwarded := forwardedCodeNames(function)
+			record := func(value ast.Expr) {
+				switch value := value.(type) {
 				case *ast.BasicLit:
-					code, err := strconv.Unquote(argument.Value)
+					code, err := strconv.Unquote(value.Value)
 					if err != nil {
-						t.Fatalf("%s: unquote %s: %v", fileSet.Position(argument.Pos()), argument.Value, err)
+						t.Fatalf("%s: unquote %s: %v", fileSet.Position(value.Pos()), value.Value, err)
 					}
-					emitted[code] = fileSet.Position(argument.Pos())
+					emitted[code] = fileSet.Position(value.Pos())
 				case *ast.Ident:
-					if argument.Name != "code" {
-						t.Errorf("%s: code argument %s is neither a literal nor a forwarded code; update the scan",
-							fileSet.Position(argument.Pos()), argument.Name)
+					if !forwarded[value.Name] {
+						t.Errorf("%s: code %s is neither a literal, a code parameter of its function, "+
+							"nor a codeSourceFunctions result; update the scan", fileSet.Position(value.Pos()), value.Name)
 					}
 				case *ast.CallExpr:
 					// violation.Code() forwards an existing finding's code.
-					if calleeName(argument.Fun) != "Code" || len(argument.Args) != 0 {
-						t.Errorf("%s: unclassified code argument; update the scan", fileSet.Position(argument.Pos()))
+					if calleeName(value.Fun) != "Code" || len(value.Args) != 0 {
+						t.Errorf("%s: unclassified code value; update the scan", fileSet.Position(value.Pos()))
 					}
 				default:
-					t.Errorf("%s: unclassified code argument; update the scan", fileSet.Position(argument.Pos()))
+					t.Errorf("%s: unclassified code value; update the scan", fileSet.Position(value.Pos()))
 				}
-			case *ast.FuncDecl:
-				if !slices.Contains(codeSourceFunctions, node.Name.Name) {
-					return true
-				}
-				foundSources[node.Name.Name] = true
-				ast.Inspect(node.Body, func(inner ast.Node) bool {
-					if result, ok := inner.(*ast.ReturnStmt); ok {
-						for _, value := range result.Results {
-							if literal, ok := value.(*ast.BasicLit); ok && literal.Kind == token.STRING {
-								code, _ := strconv.Unquote(literal.Value)
-								if code != "" {
-									emitted[code] = fileSet.Position(literal.Pos())
-								}
-							}
-						}
-					}
-					return true
-				})
-				return false
 			}
-			return true
-		})
+			ast.Inspect(function.Body, func(node ast.Node) bool {
+				switch node := node.(type) {
+				case *ast.CallExpr:
+					index, found := codeParameter[calleeName(node.Fun)]
+					if found && index < len(node.Args) {
+						record(node.Args[index])
+					}
+				case *ast.KeyValueExpr:
+					// Composite literals such as Violation{code: "..."}.
+					if key, ok := node.Key.(*ast.Ident); ok && key.Name == "code" {
+						record(node.Value)
+					}
+				}
+				return true
+			})
+		}
 	}
 	for _, name := range codeSourceFunctions {
 		if !foundSources[name] {
@@ -180,4 +185,56 @@ func calleeName(expression ast.Expr) string {
 func isStringType(expression ast.Expr) bool {
 	identifier, ok := expression.(*ast.Ident)
 	return ok && identifier.Name == "string"
+}
+
+// forwardedCodeNames returns the identifiers a function may pass as a code
+// without being a literal: its own (and nested function literals') string
+// parameters named code, and variables assigned from codeSourceFunctions.
+func forwardedCodeNames(function *ast.FuncDecl) map[string]bool {
+	names := make(map[string]bool)
+	addParameters := func(parameters *ast.FieldList) {
+		for _, field := range parameters.List {
+			for _, name := range field.Names {
+				if name.Name == "code" && isStringType(field.Type) {
+					names[name.Name] = true
+				}
+			}
+		}
+	}
+	addParameters(function.Type.Params)
+	ast.Inspect(function.Body, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.FuncLit:
+			addParameters(node.Type.Params)
+		case *ast.AssignStmt:
+			for index, value := range node.Rhs {
+				call, ok := value.(*ast.CallExpr)
+				if !ok || !slices.Contains(codeSourceFunctions, calleeName(call.Fun)) || index >= len(node.Lhs) {
+					continue
+				}
+				if name, ok := node.Lhs[index].(*ast.Ident); ok {
+					names[name.Name] = true
+				}
+			}
+		}
+		return true
+	})
+	return names
+}
+
+func collectReturnedCodes(body *ast.BlockStmt, emitted map[string]token.Position) {
+	ast.Inspect(body, func(node ast.Node) bool {
+		result, ok := node.(*ast.ReturnStmt)
+		if !ok {
+			return true
+		}
+		for _, value := range result.Results {
+			if literal, ok := value.(*ast.BasicLit); ok && literal.Kind == token.STRING {
+				if code, _ := strconv.Unquote(literal.Value); code != "" {
+					emitted[code] = fileSet.Position(literal.Pos())
+				}
+			}
+		}
+		return true
+	})
 }
