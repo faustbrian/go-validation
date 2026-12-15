@@ -20,9 +20,9 @@ type Signup struct {
 	Email string `json:"email"`
 }
 
-// signupPlan names each field after its JSON member, so finding paths match
+// exampleSignupPlan names each field after its JSON member, so finding paths match
 // the request body. Tag plans report Go field names instead.
-func signupPlan() *structplan.Plan[Signup] {
+func exampleSignupPlan() *structplan.Plan[Signup] {
 	builder := structplan.New[Signup](validation.DefaultLimits())
 	if err := structplan.Add(builder, "name", func(value Signup) string { return value.Name },
 		rules.RuneLength(2, 20)); err != nil {
@@ -40,7 +40,7 @@ func signupPlan() *structplan.Plan[Signup] {
 }
 
 func ExampleDecodeJSON() {
-	plan := signupPlan()
+	plan := exampleSignupPlan()
 	handler := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		value, report, err := validationhttp.DecodeJSON(request, plan,
 			validationhttp.DecodeOptions{MaxBytes: 64 << 10, RequireJSON: true})
