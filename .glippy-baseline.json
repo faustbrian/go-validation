@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "rule_id": "nil-flow",
+      "path": "example_test.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "cf2e85ae0e5fa233420253ccf68ac6cb901d7a689f86ffa430986ba36d849628",
+      "count": 1
+    },
+    {
+      "rule_id": "reflect-value-compare",
+      "path": "structplan/tags.go",
+      "message_key": "reflectvaluecompare",
+      "source_fingerprint": "78d0343ec1d836f3958735fcb9708f343ed7c3108db17c112dbe319fac993ad4",
+      "count": 1
+    },
+    {
+      "rule_id": "http-status-literal",
+      "path": "validationhttp/http_test.go",
+      "message_key": "http-status-literal",
+      "source_fingerprint": "3217747692d2fec4f7bac7d8d4eaca8c957ec0a44b472ff7ef341e5f13ac509b",
+      "count": 1
+    }
+  ]
+}
