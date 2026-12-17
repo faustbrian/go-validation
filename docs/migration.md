@@ -34,8 +34,8 @@ Review these intentional behavioral changes at each application boundary:
   100–999 as `ErrInvalidViolation` before changing headers or writing a body.
 
 Re-run application response fixtures and success/cancellation checks rather
-than comparing private diagnostic text. The released v1.2.0 API snapshot is
-preserved in `api/v1.2.0.txt`; `api/baseline.txt` now tracks the current v3 API.
+than comparing private diagnostic text. The released v1.2.0 API remains
+available at tag `v1.2.0`; CI checks the current v3 API.
 
 ## Adopting v3
 
@@ -76,9 +76,10 @@ and projection fields follow semantic versioning after v1. Adding a new rule is
 minor; changing an existing pass/fail boundary, code, or path is breaking.
 Application prose is not part of the semantic contract.
 
-Run `golib api check` during upgrades and compare `CHANGELOG.md`. Re-run local
-truth tables for application-specific optional/null decoding because Go
-decoders can collapse states before this package sees them.
+Compare the exported API between releases with apidiff and read `CHANGELOG.md`
+during upgrades. Re-run local truth tables for application-specific
+optional/null decoding because Go decoders can collapse states before this
+package sees them.
 
 When upgrading from an earlier pre-v1 snapshot, initialize limits from
 `DefaultLimits` instead of a positional literal. `MaxStringLength` now rejects

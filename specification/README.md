@@ -50,9 +50,5 @@ and executable evidence before updating any pin.
   unaffected.
 - No pin, decision or behavior changes; only the review date moves.
 
-Run the structural checks with the canonical `golib specification check`.
-Use `golib specification check --online` to re-fetch the bounded authorities
-and verify every reviewed content digest.
-
 [RFC2119]: https://www.rfc-editor.org/rfc/rfc2119
 [RFC8174]: https://www.rfc-editor.org/rfc/rfc8174

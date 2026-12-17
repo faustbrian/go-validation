@@ -2,8 +2,6 @@
 
 [![CI](https://github.com/faustbrian/go-validation/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/faustbrian/go-validation/actions/workflows/ci.yml)
 [![CodeQL](https://img.shields.io/badge/CodeQL-required-blue)](https://github.com/faustbrian/go-validation/actions/workflows/ci.yml)
-[![Mutation](https://img.shields.io/badge/mutation-local_and_scheduled-blue)](CONTRIBUTING.md#verification)
-[![Documentation](https://img.shields.io/badge/docs-structural_checks_in_CI-blue)](docs/)
 [![Go Reference](https://pkg.go.dev/badge/github.com/faustbrian/go-validation/v3.svg)](https://pkg.go.dev/github.com/faustbrian/go-validation/v3)
 [![Release](https://img.shields.io/github/v/release/faustbrian/go-validation?sort=semver)](https://github.com/faustbrian/go-validation/releases)
 [![Go](https://img.shields.io/badge/go-1.27.0-00ADD8?logo=go)](https://go.dev/)
@@ -91,20 +89,13 @@ Target-oriented integrations live under `adapters/config`, `adapters/http`,
 
 ```sh
 go test ./...
-make check
+scripts/check.sh
 ```
 
-With the checksum-pinned public verifier, `make check` and `make ci` select
-bounded local checks; `make check-full` preserves explicit full assurance.
-See [contributor verification](CONTRIBUTING.md#verification) for selected 2s
-fuzzing, optional single-package mutation, asynchronous lifecycle race
-assertions and relevant specification, compatibility and release boundaries.
-Hosted CI is a release integrator's final external verification step, not a
-prerequisite for local development.
-
-For ecosystem-wide selection and ownership guidance, see the versioned
-[Golib ecosystem index](https://github.com/faustbrian/go-library-tools/tree/v1.4.0/docs/ecosystem)
-and its [Foundations family](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/design-language.md#package-families-and-selection).
+`scripts/check.sh` runs the same checks as CI. See
+[contributor verification](CONTRIBUTING.md#verification) for selected 2s
+fuzzing, asynchronous lifecycle race assertions and relevant specification and
+compatibility boundaries.
 
 ## License
 

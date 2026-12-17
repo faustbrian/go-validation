@@ -7,10 +7,7 @@ advisory for `faustbrian/go-validation`. Do not open a public issue containing e
 details, credentials, private fixtures, or affected deployment information.
 
 Include the affected module and version, impact, reproduction, preconditions,
-and any suggested mitigation. Maintainers follow the pinned ecosystem
-[vulnerability-management process](https://github.com/faustbrian/go-library-tools/blob/77bfd78c12a853f0d490bb27a3fbcb5f34330772/docs/ecosystem/security/vulnerability-management.md)
-for severity assignment, acknowledgement and remediation targets, private
-embargo handling, advisory ranges, and coordinated affected-module releases.
+and any suggested mitigation.
 Targets begin when sufficient private evidence exists to reproduce or bound
 the report; the owner explains any changed target to the reporter.
 
