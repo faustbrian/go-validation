@@ -2,13 +2,14 @@
 
 [Documentation index](README.md)
 
-The checked API snapshot is `api/baseline.txt`; `golib api check` detects any
-change. Go package documentation remains the exhaustive symbol-level source.
+CI compares the exported API with the pull request's base using apidiff and
+fails on incompatible changes. Go package documentation remains the exhaustive
+symbol-level source.
 
-The current snapshot uses `github.com/faustbrian/go-validation/v3` identities.
-`api/v1.2.0.txt` preserves the unmodified released v1.2.0 snapshot from commit
-`b47a4a3e5e5ca41b4f25dac570a74ac4516c73fd`, separately from the current-major
-compatibility check.
+The current API uses `github.com/faustbrian/go-validation/v3` identities. The
+released v1.2.0 API remains available at tag `v1.2.0` (commit
+`b47a4a3e5e5ca41b4f25dac570a74ac4516c73fd`), separately from the
+current-major compatibility check.
 
 ## Root package
 
@@ -75,8 +76,6 @@ deprecated in favor of the target
 paths above and remain supported for the longer of 180 days after successor
 public availability and two published stable minor releases.
 
-See the [source documentation audit](source-documentation-audit.md) for the
-source-grounded contracts, variants, existing limitations and selected proof.
 All exported APIs have Go documentation. The core has no global registry and
 no package-owned mutable singleton. Exact standards boundaries are recorded in
 the [specification decision register](specification-decisions.md).

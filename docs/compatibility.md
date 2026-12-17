@@ -14,8 +14,8 @@ observation backend adapters are outside that contract.
 
 The v3 module uses `github.com/faustbrian/go-validation/v3`. Its intentional
 changes from v2 are documented in the [migration guide](migration.md#adopting-v3).
-The unmodified released v1.2.0 snapshot remains in `api/v1.2.0.txt`; it is
-historical evidence, not the current v3 check baseline.
+The released v1.2.0 API remains available at tag `v1.2.0`; it is historical
+evidence, not the current v3 compatibility baseline.
 
 v1.1.0 additively introduces terminal cancellation/deadline state and five
 target-oriented adapter paths. Existing declarations and signatures remain.
@@ -32,7 +32,7 @@ extension data, or shared projection state requires a decision digest and
 compatibility review. Generic URL, email, UUID, hostname, and IP rules are
 package-defined syntactic profiles rather than external conformance claims.
 
-`api/baseline.txt` is the mechanical exported-API snapshot. It complements
+The CI apidiff comparison is the mechanical exported-API check. It complements
 behavior tests; it does not prove semantic compatibility by itself.
 
 ## Planned for v4
