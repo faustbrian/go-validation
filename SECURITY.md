@@ -7,7 +7,8 @@ advisory for `faustbrian/go-validation`. Do not open a public issue containing e
 details, credentials, private fixtures, or affected deployment information.
 
 Include the affected module and version, impact, reproduction, preconditions,
-and any suggested mitigation.
+and any suggested mitigation. Maintainers assess severity, coordinate a
+fix and publish a GitHub security advisory for confirmed vulnerabilities.
 Targets begin when sufficient private evidence exists to reproduce or bound
 the report; the owner explains any changed target to the reporter.
 
